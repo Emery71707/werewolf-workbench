@@ -98,7 +98,12 @@
   }
 
   /* ---------------- 法官台 ---------------- */
-  var J = load(STORE, null);
+  function loadJudge() {
+    var j = load(STORE, null);
+    if (!j || !j.setup || !Array.isArray(j.history) || (j.mode !== 'setup' && !(j.game && Array.isArray(j.game.players)))) return null;
+    return j;
+  }
+  var J = loadJudge();
   function persist() { save(STORE, J); }
   function snapshot() { return JSON.stringify({ game: J.game, awaitNight: !!J.awaitNight, night: J.night || {} }); }
   function aliveSeats(g, filter) { return g.players.filter(function (p) { return p.alive && (!filter || filter(p)); }); }
@@ -110,7 +115,7 @@
   function seatLabel(g, s) { var p = g.players[s - 1]; return s + ' 号' + (p && p.name ? '（' + esc(p.name) + '）' : ''); }
 
   function renderJudge(param) {
-    J = load(STORE, J);
+    J = loadJudge() || J;
     if (param && boardById(param) && (!J || J.mode !== 'setup' || J.setup.board !== param)) {
       if (!J || J.mode === 'setup' || confirm('开始新的一局？当前对局将被覆盖。')) J = newSetup(param);
       history.replaceState(null, '', '#judge');
@@ -165,7 +170,7 @@
     var g = J.game, i = J.deal, p = g.players[i];
     if (!p) { J.mode = 'play'; persist(); return renderPlay(); }
     var r = R[p.role];
-    var mates = r.camp === 'wolf' ? g.players.filter(function (q) { return q !== p && R[q.role].camp === 'wolf'; }) : [];
+    var mates = r.camp === 'wolf' ? g.players.filter(function (q) { return q !== p && R[q.role].camp === 'wolf' && (p.role === 'hiddenwolf' || q.role !== 'hiddenwolf'); }) : [];
     var html = '<h1>传手机看身份</h1><p class="sub">把手机依次交给每位玩家，只看自己的身份，看完点“隐藏并传给下一位”。法官不要偷看。</p>';
     html += '<div class="card reveal"><div class="muted">第 ' + (i + 1) + ' / ' + g.players.length + ' 位</div><div class="big">' + seatLabel(g, p.seat) + '</div>';
     if (!J.revealed) html += '<button class="btn primary" id="show">我是 ' + p.seat + ' 号，查看身份</button>';
@@ -229,8 +234,8 @@
       html += '<div class="night-step"><b>' + esc(R[s.role].name) + '</b>' + (holder ? '' : '<span class="muted">（已出局，法官照常念台词以免暴露）</span>') + '<div class="script">' + esc(s.text) + '</div>';
       if (!holder) { html += '</div>'; return; }
       if (s.role === 'guard') html += '<div class="row">守护：<select data-n="guard">' + seatOptions(g, n.guard, function (p) { return p.seat !== g.guardLast; }, '空守') + '</select>' + (g.guardLast ? '<span class="muted">昨晚守了 ' + g.guardLast + ' 号</span>' : '') + '</div>';
-      if (s.role === 'wolf') html += '<div class="row">刀：<select data-n="kill">' + seatOptions(g, n.kill, null, '空刀') + '</select></div>';
-      if (s.role === 'wolfbeauty') html += '<div class="row">魅惑：<select data-n="charm">' + seatOptions(g, n.charm, function (p) { return p.role !== 'wolfbeauty'; }, '不魅惑') + '</select></div>';
+      if (s.role === 'wolf') html += '<div class="row">刀：<select data-n="kill">' + seatOptions(g, n.kill, function (p) { return p.role !== 'wolfbeauty'; }, '空刀') + '</select></div>';
+      if (s.role === 'wolfbeauty') html += '<div class="row">魅惑：<select data-n="charm">' + seatOptions(g, n.charm, function (p) { return p.role !== 'wolfbeauty' && p.seat !== g.charmLast; }, '不魅惑') + '</select></div>';
       if (s.role === 'witch') {
         html += '<div>今晚被刀：<b>' + (n.kill ? seatLabel(g, +n.kill) : '无人（空刀）') + '</b></div><div class="row">' +
           (g.witch.antidote && n.kill ? '<label><input type="checkbox" data-n="save"' + (n.save ? ' checked' : '') + '>使用解药</label>' : '<span class="muted">' + (g.witch.antidote ? '' : '解药已用') + '</span>') +
@@ -311,10 +316,10 @@
     var s = load('ww.endgame.v1', { gods: 2, villagers: 2, wolves: 2, phase: 'day', antidote: false, rule: 'edge' });
     if (J && J.game && !J.game.winner) {
       var c = E.counts(J.game);
-      s.fromGame = { gods: c.gods, villagers: c.villagers, wolves: c.wolves, phase: J.game.phase, antidote: J.game.witch.antidote && J.game.players.some(function (p) { return p.alive && p.role === 'witch'; }), rule: J.game.rule };
+      s.fromGame = { gods: c.gods, villagers: c.villagers, wolves: c.wolves, phase: J.game.phase, antidote: J.game.witch.antidote && J.game.players.some(function (p) { return p.alive && p.role === 'witch'; }), rule: J.game.rule, board: E.validateBoard(J.game.roles) };
     }
-    function num(k, label) { return '<label class="field"><span>' + label + '</span><input type="number" min="0" max="12" id="e_' + k + '" value="' + s[k] + '"></label>'; }
-    var html = '<h1>残局计算</h1><p class="sub">输入场上存活人数，算出好人还能“投错”几次。假设狼人每晚刀更薄的一边，不计猎人枪、毒药、守卫等额外技能。</p>';
+    function num(k, label) { return '<label class="field"><span>' + label + '</span><input type="number" min="0" max="12" id="e_' + k + '" value="' + (parseInt(s[k], 10) || 0) + '"></label>'; }
+    var html = '<h1>残局计算</h1><p class="sub">输入场上存活人数，算出好人还能“投错”几次。简化模型：狼人每晚选择对好人最不利的刀法，女巫解药可挡一刀，不计猎人枪、毒药、守卫等额外技能。</p>';
     html += '<div class="card"><div class="row">' + num('gods', '存活神职') + num('villagers', '存活平民') + num('wolves', '存活狼人') +
       '<label class="field"><span>当前阶段</span><select id="e_phase"><option value="day"' + (s.phase === 'day' ? ' selected' : '') + '>白天（马上投票）</option><option value="night"' + (s.phase === 'night' ? ' selected' : '') + '>夜晚（马上被刀）</option></select></label>' +
       '<label class="field"><span>胜利规则</span><select id="e_rule"><option value="edge"' + (s.rule === 'edge' ? ' selected' : '') + '>屠边</option><option value="city"' + (s.rule === 'city' ? ' selected' : '') + '>屠城</option></select></label>' +
@@ -326,7 +331,7 @@
       ['gods', 'villagers', 'wolves'].forEach(function (k) { s[k] = Math.max(0, Math.min(12, parseInt($('#e_' + k).value, 10) || 0)); });
       s.phase = $('#e_phase').value; s.rule = $('#e_rule').value; s.antidote = $('#e_antidote').checked;
       var store = Object.assign({}, s); delete store.fromGame; save('ww.endgame.v1', store);
-      var r = E.endgame({ gods: s.gods, villagers: s.villagers, wolves: s.wolves, phase: s.phase, antidote: s.antidote, rule: s.rule });
+      var r = E.endgame({ gods: s.gods, villagers: s.villagers, wolves: s.wolves, phase: s.phase, antidote: s.antidote, rule: s.rule, boardGods: s.board ? s.board.gods : null, boardVillagers: s.board ? s.board.villagers : null });
       var out;
       if (r.done === 'good') out = '<div class="banner good">狼人已全部出局，好人获胜</div>';
       else if (r.done === 'wolf') out = '<div class="banner wolf">' + (s.rule === 'city' ? '好人已全部出局' : '一边已被屠光') + '，狼人获胜</div>';
@@ -335,8 +340,8 @@
       else out = '<div class="banner ' + (r.mistakes === 0 ? 'tie' : 'good') + '">好人最多还能投错 ' + r.mistakes + ' 次</div><p>场上还剩 ' + s.wolves + ' 狼；如果好人一直投错，再投 ' + r.votesLeft + ' 次票狼人就赢了。' + (r.mistakes === 0 ? '<b class="gold-t">今天起每一票都必须投中狼。</b>' : '') + '</p>';
       $('#e_out').innerHTML = out;
     }
-    $$('input,select', app).forEach(function (el) { el.oninput = calc; el.onchange = calc; });
-    if ($('#e_fill')) $('#e_fill').onclick = function () { var f = s.fromGame; ['gods', 'villagers', 'wolves'].forEach(function (k) { $('#e_' + k).value = f[k]; }); $('#e_phase').value = f.phase; $('#e_rule').value = f.rule; $('#e_antidote').checked = f.antidote; calc(); };
+    $$('input,select', app).forEach(function (el) { el.oninput = el.onchange = function () { if (el.type === 'number') delete s.board; calc(); }; });
+    if ($('#e_fill')) $('#e_fill').onclick = function () { var f = s.fromGame; ['gods', 'villagers', 'wolves'].forEach(function (k) { $('#e_' + k).value = f[k]; }); $('#e_phase').value = f.phase; $('#e_rule').value = f.rule; $('#e_antidote').checked = f.antidote; s.board = { gods: f.board.gods, villagers: f.board.villagers }; calc(); };
     calc();
   }
 
@@ -344,15 +349,16 @@
   function renderRules() {
     var html = '<h1>规则与术语</h1><h2>胜利条件</h2><div class="grid">' + D.WIN_RULES.map(function (w) { return '<div class="card"><h3>' + esc(w.name) + '</h3><div>' + esc(w.text) + '</div></div>'; }).join('') + '</div>';
     html += '<h2>常见房规（开局前统一）</h2><div class="card"><ul class="tips"><li>女巫能否自救：常见为“仅首夜可自救”。</li><li>女巫同一晚能否用两瓶药：常见为“不能”。</li><li>同守同救：常见为“仍然死亡”。</li><li>警长：1.5 票，出局时可移交或撕毁警徽；首夜/首天死者有遗言，之后夜间死亡是否有遗言按房规。</li><li>平票：常见为平票玩家 PK 发言后再投，仍平票则无人出局。</li></ul></div>';
-    html += '<h2>角色一览</h2><div class="card"><table><tr><th>角色</th><th>阵营</th><th>技能</th></tr>' + Object.keys(R).map(function (id) { var r = R[id]; return '<tr><td><a href="#roles/' + id + '">' + esc(r.name) + '</a></td><td class="' + (r.camp === 'wolf' ? 'wolf-t' : 'good-t') + '">' + (r.camp === 'wolf' ? '狼人' : r.type === 'god' ? '神职' : '平民') + '</td><td>' + esc(r.skill) + '</td></tr>'; }).join('') + '</table></div>';
-    html += '<h2>术语表</h2><div class="card"><table>' + D.GLOSSARY.map(function (g) { return '<tr><th>' + esc(g[0]) + '</th><td>' + esc(g[1]) + '</td></tr>'; }).join('') + '</table></div>';
+    html += '<h2>角色一览</h2><div class="card scroll-x"><table><tr><th>角色</th><th>阵营</th><th>技能</th></tr>' + Object.keys(R).map(function (id) { var r = R[id]; return '<tr><td><a href="#roles/' + id + '">' + esc(r.name) + '</a></td><td class="' + (r.camp === 'wolf' ? 'wolf-t' : 'good-t') + '">' + (r.camp === 'wolf' ? '狼人' : r.type === 'god' ? '神职' : '平民') + '</td><td>' + esc(r.skill) + '</td></tr>'; }).join('') + '</table></div>';
+    html += '<h2>术语表</h2><div class="card scroll-x"><table>' + D.GLOSSARY.map(function (g) { return '<tr><th>' + esc(g[0]) + '</th><td>' + esc(g[1]) + '</td></tr>'; }).join('') + '</table></div>';
     app.innerHTML = html;
   }
 
   /* ---------------- 路由 ---------------- */
   function route() {
     var h = (location.hash || '#guide').slice(1).split('/');
-    var tab = h[0] || 'guide', param = h[1] ? decodeURIComponent(h[1]) : '';
+    var tab = h[0] || 'guide', param = '';
+    try { param = h[1] ? decodeURIComponent(h[1]) : ''; } catch (e) { param = ''; }
     var views = { guide: renderGuide, roles: renderRoles, judge: renderJudge, endgame: renderEndgame, rules: renderRules };
     if (!views[tab]) tab = 'guide';
     $$('#tabs a', document).forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-tab') === tab); });
