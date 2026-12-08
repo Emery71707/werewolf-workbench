@@ -252,7 +252,7 @@
 
   function dayPanel(g) {
     var knight = g.players.filter(function (p) { return p.alive && p.role === 'knight'; })[0];
-    var expl = aliveSeats(g);
+    var expl = aliveSeats(g, J.showRoles ? function (p) { return E.EXPLODERS[p.role]; } : null);
     var html = '<div class="card"><h2 style="margin-top:0">第 ' + g.day + ' 天 · 白天</h2><p class="muted">' + (g.day === 1 ? '第一天：先竞选警长，再公布死讯（首夜死者有遗言）。' : '公布死讯 → 遗言 → 按顺序发言 → 投票放逐。') + '</p>';
     html += '<div class="row"><label class="field"><span>警长</span><select id="sheriff">' + seatOptions(g, g.sheriff, null, '无警长 / 撕警徽') + '</select></label></div>';
     html += '<div class="row" style="margin-top:10px"><label class="field"><span>投票放逐</span><select id="exileT">' + seatOptions(g, '', null, '选择玩家') + '</select></label><button class="btn primary" id="exile">放逐</button><button class="btn" id="noexile">平票/无人出局</button></div>';
