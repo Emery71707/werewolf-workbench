@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>狼人杀玩法工作台 · 开局指引 / 身份攻略 / 法官台</title>
+  <meta name="description" content="狼人杀玩法工作台：开局选板子与法官台词、每个身份从拿牌到获胜的打法思路、电子法官自动结算与胜负判定、残局轮次计算。">
+  <meta name="theme-color" content="#14122b">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#guide"><img src="favicon.svg" alt="" width="28" height="28"><span>狼人杀工作台</span></a>
+    <nav class="tabs" id="tabs" aria-label="主导航">
+      <a href="#guide" data-tab="guide">开局指引</a>
+      <a href="#roles" data-tab="roles">身份攻略</a>
+      <a href="#judge" data-tab="judge">法官台</a>
+      <a href="#endgame" data-tab="endgame">残局计算</a>
+      <a href="#rules" data-tab="rules">规则术语</a>
+    </nav>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <footer class="foot">规则以常见面杀/网杀通用规则为准，具体以你们的房规为准 · 数据仅保存在本机浏览器</footer>
+  <noscript><p class="card">本工作台需要启用 JavaScript。</p></noscript>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
