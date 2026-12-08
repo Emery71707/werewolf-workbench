@@ -8,7 +8,7 @@
   'use strict';
 
   var SHOOTERS = { hunter: true, wolfking: true };
-  var EXPLODERS = { wolf: true, wolfking: true, whitewolf: true, wolfbeauty: true };
+  var EXPLODERS = { wolf: true, wolfking: true, whitewolf: true };
   var CAUSE = { kill: '被刀', poison: '被毒', vote: '被放逐', shot: '被枪杀', explode: '自爆', duel: '决斗出局', knight: '决斗失败', charm: '殉情' };
 
   function role(id) { return D.ROLES[id]; }
@@ -98,11 +98,11 @@
     if (!p.alive) return;
     p.alive = false;
     p.cause = cause;
-    if (cause === 'poison' || cause === 'charm') p.canShoot = false;
+    if (cause === 'poison' || cause === 'charm' || cause === 'explode') p.canShoot = false;
     deaths.push({ seat: seat, cause: cause });
     if (p.canShoot) g.pendingShots.push(seat);
     if (g.sheriff === seat) g.sheriff = null;
-    if (p.role === 'wolfbeauty' && g.charm) {
+    if (p.role === 'wolfbeauty' && g.charm && cause !== 'duel') {
       var c = P(g, g.charm);
       g.charm = null;
       if (c.alive) kill(g, c.seat, 'charm', deaths);
@@ -144,10 +144,12 @@
     if (save && killT === witch.seat) {
       if (g.witchSelfSave === 'never' || (g.witchSelfSave === 'first' && g.day !== 1)) throw new Error('当前房规下女巫不能自救');
     }
+    if (beauty && killT === beauty.seat) throw new Error('狼美人不能被狼队自刀');
     var charmT = beauty ? (input.charm || null) : null;
     if (charmT) {
       alive(charmT, '魅惑');
       if (charmT === beauty.seat) throw new Error('狼美人不能魅惑自己');
+      if (charmT === g.charmLast) throw new Error('狼美人不能连续两晚魅惑同一人');
     }
     var checkT = seer ? (input.check || null) : null;
     alive(checkT, '查验');
@@ -160,7 +162,7 @@
     if (guard) { g.guardLast = guardT; if (guardT) log(g, '守卫守护 ' + guardT + ' 号'); else log(g, '守卫空守'); }
     if (save) { g.witch.antidote = false; log(g, '女巫对 ' + killT + ' 号使用解药'); }
     if (poisonT) { g.witch.poison = false; log(g, '女巫毒 ' + poisonT + ' 号'); }
-    if (beauty) { g.charm = charmT; if (charmT) log(g, '狼美人魅惑 ' + charmT + ' 号'); }
+    if (beauty) { g.charm = charmT; g.charmLast = charmT; if (charmT) log(g, '狼美人魅惑 ' + charmT + ' 号'); }
 
     if (poisonT) kill(g, poisonT, 'poison', deaths);
     if (killT) {
@@ -351,12 +353,11 @@
     for (var m = 0; m <= g + v + w; m++) {
       if (solve(g, v, w, phase, m, a)) best = m; else break;
     }
-    // 若好人每次都投错（投薄的一边），还能投几次票狼人就赢了
-    var votes = 0, sg = g, sv = v, ph = phase;
+    // 若好人每次都投错（投薄的一边），还能投几次票狼人就赢了；解药挡掉第一刀
+    var votes = 0, sg = g, sv = v, ph = phase, sa = a;
     function thin() { if (rule === 'city') { if (sv > 0) sv--; else sg--; } else if ((sg <= sv && sg > 0) || sv === 0) sg--; else sv--; }
     while (!win({ g: sg, v: sv, w: w }) && votes < 50) {
-      if (ph === 'day') { votes++; ph = 'night'; } else ph = 'day';
-      thin();
+      if (ph === 'day') { votes++; ph = 'night'; thin(); } else { ph = 'day'; if (sa) sa = false; else thin(); }
     }
     return { done: null, mistakes: best, votesLeft: votes };
   }

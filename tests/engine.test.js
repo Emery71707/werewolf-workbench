@@ -205,4 +205,30 @@ test('最后一只狼王被放逐，先开枪再判胜负', function () {
   assert.strictEqual(E.shoot(r.game, 2, 3).game.winner, 'tie');
 });
 
+test('狼王自爆不能开枪', function () {
+  var b = { wolf: 3, wolfking: 1, villager: 4, seer: 1, witch: 1, hunter: 1, guard: 1 };
+  var a = ['wolf', 'wolf', 'wolf', 'wolfking', 'seer', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager', 'villager'];
+  var day = E.resolveNight(E.createGame({ roles: b, assigned: a }), {}).game;
+  assert.deepStrictEqual(E.explode(day, 4).game.pendingShots, []);
+});
+
+test('狼美人：不能自爆、不能被自刀、不能连续魅惑同一人、被决斗不带人', function () {
+  var b = { wolf: 3, wolfbeauty: 1, villager: 4, seer: 1, witch: 1, guard: 1, knight: 1 };
+  var a = ['wolf', 'wolf', 'wolf', 'wolfbeauty', 'seer', 'witch', 'guard', 'knight', 'villager', 'villager', 'villager', 'villager'];
+  var g0 = E.createGame({ roles: b, assigned: a });
+  assert.throws(function () { E.resolveNight(g0, { kill: 4 }); }, /自刀/);
+  var day = E.resolveNight(g0, { charm: 5 }).game;
+  assert.throws(function () { E.explode(day, 4); }, /不能自爆/);
+  assert.throws(function () { E.resolveNight(E.toNight(day), { charm: 5 }); }, /连续/);
+  var r = E.duel(day, 4);
+  assert.strictEqual(r.game.players[3].alive, false);
+  assert.strictEqual(r.game.players[4].alive, true);
+});
+
+test('残局：解药可用时一直投错的票数计入解药', function () {
+  var r = E.endgame({ gods: 1, villagers: 1, wolves: 1, phase: 'night', antidote: true });
+  assert.strictEqual(r.mistakes, 0);
+  assert.strictEqual(r.votesLeft, 1);
+});
+
 console.log('\n' + passed + ' passed');
