@@ -162,6 +162,7 @@
     if (poisonT) { g.witch.poison = false; log(g, '女巫毒 ' + poisonT + ' 号'); }
     if (beauty) { g.charm = charmT; if (charmT) log(g, '狼美人魅惑 ' + charmT + ' 号'); }
 
+    if (poisonT) kill(g, poisonT, 'poison', deaths);
     if (killT) {
       var guarded = guardT === killT;
       log(g, '狼人刀 ' + killT + ' 号');
@@ -171,7 +172,6 @@
     } else {
       log(g, '狼人空刀');
     }
-    if (poisonT) kill(g, poisonT, 'poison', deaths);
 
     g.phase = 'day';
     var text = deaths.length ? '天亮了，昨晚 ' + deaths.map(function (d) { return d.seat + ' 号'; }).join('、') + ' 出局' : '天亮了，昨晚是平安夜';
@@ -183,6 +183,7 @@
   function dayAction(game, fn) {
     if (game.winner) throw new Error('游戏已结束');
     if (game.phase !== 'day') throw new Error('当前不是白天');
+    if (game.pendingShots.length) throw new Error('请先处理 ' + game.pendingShots[0] + ' 号的开枪');
     var g = clone(game), deaths = [];
     var extra = fn(g, deaths) || {};
     checkWin(g);

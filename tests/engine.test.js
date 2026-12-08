@@ -179,4 +179,16 @@ test('夜间顺序只包含板子里的角色', function () {
   assert.deepStrictEqual(s, ['wolf', 'witch', 'seer', 'hunter']);
 });
 
+test('被刀又被毒的猎人不能开枪', function () {
+  var r = E.resolveNight(std(), { kill: 7, poison: 7 });
+  assert.strictEqual(r.game.players[6].alive, false);
+  assert.strictEqual(r.game.players[6].cause, 'poison');
+  assert.deepStrictEqual(r.game.pendingShots, []);
+});
+
+test('待开枪时不能继续放逐', function () {
+  var day = E.resolveNight(std(), { kill: 7 }).game;
+  assert.throws(function () { E.exile(day, 1); }, /开枪/);
+});
+
 console.log('\n' + passed + ' passed');
