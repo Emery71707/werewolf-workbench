@@ -314,7 +314,7 @@
   /* ---------------- 残局计算 ---------------- */
   function renderEndgame() {
     var s = load('ww.endgame.v1', { gods: 2, villagers: 2, wolves: 2, phase: 'day', antidote: false, rule: 'edge' });
-    if (J && J.game && !J.game.winner) {
+    if (J && J.game && !J.game.winner && !J.game.pendingShots.length) {
       var c = E.counts(J.game);
       s.fromGame = { gods: c.gods, villagers: c.villagers, wolves: c.wolves, phase: J.game.phase, antidote: J.game.witch.antidote && J.game.players.some(function (p) { return p.alive && p.role === 'witch'; }), rule: J.game.rule, board: E.validateBoard(J.game.roles) };
     }
