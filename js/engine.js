@@ -297,11 +297,11 @@
 
   function checkWin(g) {
     if (g.winner) return g.winner;
+    if (g.pendingShots.length) return null;
     var v = validateBoard(g.roles);
     var w = evaluate(g.rule, counts(g), { gods: v.gods, villagers: v.villagers });
     if (w) {
       g.winner = w;
-      g.pendingShots = [];
       log(g, w === 'good' ? '所有狼人出局，好人阵营获胜！' : w === 'wolf' ? (g.rule === 'city' ? '好人全部出局，狼人阵营获胜！' : '狼人屠边成功，狼人阵营获胜！') : '双方胜利条件同时达成，按房规判定（常见：按死亡先后/平局）');
     }
     return w;
@@ -372,6 +372,6 @@
     CAUSE: CAUSE, expandRoles: expandRoles, shuffle: shuffle, validateBoard: validateBoard, createGame: createGame,
     resolveNight: resolveNight, exile: exile, shoot: shoot, explode: explode, duel: duel, setSheriff: setSheriff,
     toNight: toNight, counts: counts, evaluate: evaluate, checkWin: checkWin, endgame: endgame, nightSteps: nightSteps,
-    seerResult: seerResult
+    seerResult: seerResult, EXPLODERS: EXPLODERS
   };
 });

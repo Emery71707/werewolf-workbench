@@ -191,4 +191,18 @@ test('待开枪时不能继续放逐', function () {
   assert.throws(function () { E.exile(day, 1); }, /开枪/);
 });
 
+test('最后一只狼王被放逐，先开枪再判胜负', function () {
+  var b = { wolf: 1, wolfking: 1, villager: 2, seer: 1, witch: 1 };
+  var a = ['wolf', 'wolfking', 'seer', 'witch', 'villager', 'villager'];
+  var day = E.resolveNight(E.createGame({ roles: b, assigned: a }), { kill: 5 }).game;
+  var g = E.exile(day, 1).game;
+  g = E.toNight(g);
+  g = E.resolveNight(g, { kill: 4 }).game;
+  var r = E.exile(g, 2);
+  assert.strictEqual(r.game.winner, null);
+  assert.deepStrictEqual(r.game.pendingShots, [2]);
+  assert.strictEqual(E.shoot(r.game, 2, null).game.winner, 'good');
+  assert.strictEqual(E.shoot(r.game, 2, 3).game.winner, 'tie');
+});
+
 console.log('\n' + passed + ' passed');
