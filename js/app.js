@@ -220,6 +220,7 @@
 
     if (!g.winner && g.phase === 'night') html += nightPanel(g, n);
     if (!g.winner && g.phase === 'day' && !g.pendingShots.length) html += dayPanel(g);
+    else if (!g.winner && g.phase === 'day' && g.day === 1) html += '<div class="card"><p class="muted">第一天先竞选警长再开枪：</p>' + sheriffRow(g) + '</div>';
     html += '<div class="card"><h3>对局记录</h3><ol class="log">' + g.log.map(function (l) { return '<li><span class="muted">第' + l.day + (l.phase === 'night' ? '夜' : '天') + '</span> ' + esc(l.text) + '</li>'; }).join('') + '</ol></div>';
     app.innerHTML = html;
     bindPlay(g, n);
@@ -255,11 +256,15 @@
     return html;
   }
 
+  function sheriffRow(g) {
+    return '<div class="row"><label class="field"><span>警长</span><select id="sheriff">' + seatOptions(g, g.sheriff, null, '无警长 / 撕警徽') + '</select></label></div>';
+  }
+
   function dayPanel(g) {
     var knight = g.players.filter(function (p) { return p.alive && p.role === 'knight'; })[0];
     var expl = aliveSeats(g, J.showRoles ? function (p) { return E.EXPLODERS[p.role]; } : null);
     var html = '<div class="card"><h2 style="margin-top:0">第 ' + g.day + ' 天 · 白天</h2><p class="muted">' + (g.day === 1 ? '第一天：先竞选警长，再公布死讯（首夜死者有遗言）。' : '公布死讯 → 遗言 → 按顺序发言 → 投票放逐。') + '</p>';
-    html += '<div class="row"><label class="field"><span>警长</span><select id="sheriff">' + seatOptions(g, g.sheriff, null, '无警长 / 撕警徽') + '</select></label></div>';
+    html += sheriffRow(g);
     html += '<div class="row" style="margin-top:10px"><label class="field"><span>投票放逐</span><select id="exileT">' + seatOptions(g, '', null, '选择玩家') + '</select></label><button class="btn primary" id="exile">放逐</button><button class="btn" id="noexile">平票/无人出局</button></div>';
     if (expl.length) html += '<div class="row" style="margin-top:10px"><label class="field"><span>狼人自爆（选自爆者）</span><select id="explT">' + expl.map(function (p) { return '<option value="' + p.seat + '">' + p.seat + ' 号' + (p.name ? ' ' + esc(p.name) : '') + '</option>'; }).join('') + '</select></label>' +
       (g.roles.whitewolf ? '<label class="field"><span>白狼王带走（仅白狼王）</span><select id="explTake">' + seatOptions(g, '', null, '不带人') + '</select></label>' : '') + '<button class="btn danger" id="explode">自爆</button></div>';
