@@ -100,7 +100,7 @@
   /* ---------------- 法官台 ---------------- */
   var J = load(STORE, null);
   function persist() { save(STORE, J); }
-  function pushHistory() { J.history.push(JSON.stringify(J.game)); if (J.history.length > 60) J.history.shift(); }
+  function snapshot() { return JSON.stringify({ game: J.game, awaitNight: !!J.awaitNight, night: J.night || {} }); }
   function aliveSeats(g, filter) { return g.players.filter(function (p) { return p.alive && (!filter || filter(p)); }); }
   function seatOptions(g, cur, filter, emptyLabel) {
     return '<option value="">' + esc(emptyLabel || '—') + '</option>' + aliveSeats(g, filter).map(function (p) {
@@ -110,6 +110,7 @@
   function seatLabel(g, s) { var p = g.players[s - 1]; return s + ' 号' + (p && p.name ? '（' + esc(p.name) + '）' : ''); }
 
   function renderJudge(param) {
+    J = load(STORE, J);
     if (param && boardById(param) && (!J || J.mode !== 'setup' || J.setup.board !== param)) {
       if (!J || J.mode === 'setup' || confirm('开始新的一局？当前对局将被覆盖。')) J = newSetup(param);
       history.replaceState(null, '', '#judge');
@@ -177,13 +178,13 @@
     app.innerHTML = html;
     if ($('#show')) $('#show').onclick = function () { J.revealed = true; persist(); renderDeal(); };
     if ($('#next')) $('#next').onclick = function () { J.revealed = false; J.deal++; persist(); renderDeal(); window.scrollTo(0, 0); };
-    $('#skip').onclick = function () { J.mode = 'play'; persist(); renderPlay(); };
+    $('#skip').onclick = function () { if (!confirm('跳过剩余发牌并进入法官台？法官台可查看所有身份，请确认手机在法官手中。')) return; J.mode = 'play'; persist(); renderPlay(); };
     $('#back').onclick = function () { J.mode = 'setup'; J.game = null; persist(); renderSetup(); };
   }
 
   function apply(fn, okMsg) {
     try {
-      var before = JSON.stringify(J.game);
+      var before = snapshot();
       var res = fn(J.game);
       J.history.push(before); if (J.history.length > 60) J.history.shift();
       J.game = res.game || res;
@@ -213,7 +214,7 @@
     }
 
     if (!g.winner && g.phase === 'night') html += nightPanel(g, n);
-    if (!g.winner && g.phase === 'day') html += dayPanel(g);
+    if (!g.winner && g.phase === 'day' && !g.pendingShots.length) html += dayPanel(g);
     html += '<div class="card"><h3>对局记录</h3><ol class="log">' + g.log.map(function (l) { return '<li><span class="muted">第' + l.day + (l.phase === 'night' ? '夜' : '天') + '</span> ' + esc(l.text) + '</li>'; }).join('') + '</ol></div>';
     app.innerHTML = html;
     bindPlay(g, n);
@@ -263,8 +264,8 @@
   }
 
   function bindPlay(g, n) {
-    $('#undo').onclick = function () { if (!J.history.length) return; J.game = JSON.parse(J.history.pop()); J.awaitNight = false; persist(); renderPlay(); toast('已撤销上一步'); };
-    $('#toggleRoles').onclick = function () { J.showRoles = !J.showRoles; persist(); renderPlay(); };
+    $('#undo').onclick = function () { if (!J.history.length) return; var h = JSON.parse(J.history.pop()); if (!h.game) h = { game: h }; J.game = h.game; J.awaitNight = !!h.awaitNight; J.night = h.night || {}; persist(); renderPlay(); toast('已撤销上一步'); };
+    $('#toggleRoles').onclick = function () { if (!J.showRoles && !confirm('将显示所有玩家身份，确认只有法官在看屏幕？')) return; J.showRoles = !J.showRoles; persist(); renderPlay(); };
     $('#reset').onclick = function () { if (confirm('结束当前对局并重新设置？')) { var s = J.setup; J = newSetup(s.board === 'custom' ? 'n12a' : s.board); J.setup = s; persist(); renderSetup(); } };
     $$('[data-n]').forEach(function (el) {
       el.onchange = function () {
