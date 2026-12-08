@@ -330,7 +330,7 @@
     function calc() {
       ['gods', 'villagers', 'wolves'].forEach(function (k) { s[k] = Math.max(0, Math.min(12, parseInt($('#e_' + k).value, 10) || 0)); });
       s.phase = $('#e_phase').value; s.rule = $('#e_rule').value; s.antidote = $('#e_antidote').checked;
-      var store = Object.assign({}, s); delete store.fromGame; save('ww.endgame.v1', store);
+      var store = Object.assign({}, s); delete store.fromGame; delete store.board; save('ww.endgame.v1', store);
       var r = E.endgame({ gods: s.gods, villagers: s.villagers, wolves: s.wolves, phase: s.phase, antidote: s.antidote, rule: s.rule, boardGods: s.board ? s.board.gods : null, boardVillagers: s.board ? s.board.villagers : null });
       var out;
       if (r.done === 'good') out = '<div class="banner good">狼人已全部出局，好人获胜</div>';
@@ -340,7 +340,7 @@
       else out = '<div class="banner ' + (r.mistakes === 0 ? 'tie' : 'good') + '">好人最多还能投错 ' + r.mistakes + ' 次</div><p>场上还剩 ' + s.wolves + ' 狼；如果好人一直投错，再投 ' + r.votesLeft + ' 次票狼人就赢了。' + (r.mistakes === 0 ? '<b class="gold-t">今天起每一票都必须投中狼。</b>' : '') + '</p>';
       $('#e_out').innerHTML = out;
     }
-    $$('input,select', app).forEach(function (el) { el.oninput = el.onchange = function () { if (el.type === 'number') delete s.board; calc(); }; });
+    $$('input,select', app).forEach(function (el) { el.oninput = el.onchange = calc; });
     if ($('#e_fill')) $('#e_fill').onclick = function () { var f = s.fromGame; ['gods', 'villagers', 'wolves'].forEach(function (k) { $('#e_' + k).value = f[k]; }); $('#e_phase').value = f.phase; $('#e_rule').value = f.rule; $('#e_antidote').checked = f.antidote; s.board = { gods: f.board.gods, villagers: f.board.villagers }; calc(); };
     calc();
   }
